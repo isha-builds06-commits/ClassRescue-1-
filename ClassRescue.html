@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClassRescue</title>
+<meta name="claude:search" content="ClassRescue is a timetable rescue website with a live timetable board, a chat assistant that understands teacher and room problems, clash-checked fixes, manual editing and student notices. Cobalt blue and signal yellow, styled like a station departure board.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f7ff;--card:#fff;--ink:#0a1045;--mut:#545c85;--line:#dce1f5;--blue:#1b2cc1;--sun:#ffd23f;--red:#c8323a;--green:#0c7a5e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070b2b;--card:#111844;--ink:#eef0ff;--mut:#a7aed8;--line:#28316b;--blue:#8c9bff;--red:#ff8f94;--green:#53d8b2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#070b2b;--card:#111844;--ink:#eef0ff;--mut:#a7aed8;--line:#28316b;--blue:#8c9bff;--red:#ff8f94;--green:#53d8b2;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif}
+h1,h2,h3,.brand,.board b{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.1}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;padding:14px max(16px,calc(50% - 560px));background:#0a1045;color:#fff}
+.brand{font-size:22px;font-weight:800}nav a{color:#c9cffb;text-decoration:none;margin-right:16px;padding-bottom:4px;border-bottom:3px solid transparent;font-size:15px}nav a.on{color:#fff;border-color:var(--sun)}
+main{max-width:1150px;margin:auto;padding:24px 16px 60px}.view{display:none}.view.on{display:block}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:28px;align-items:start}
+h1{font-size:clamp(38px,6vw,68px);margin:24px 0 18px;letter-spacing:-.02em}h2{font-size:30px;margin:0 0 6px}p{margin:0 0 14px}.mut{color:var(--mut)}
+button,select{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer}button{font-weight:600}
+.big{background:var(--sun);border-color:var(--sun);color:#0a1045;padding:13px 22px}button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.board{background:linear-gradient(165deg,#1b2cc1,#10186e);color:#fff;border-radius:22px;padding:18px;box-shadow:0 24px 50px -22px #1b2cc1}
+.board h3{margin:0 0 10px;font-size:20px;display:flex;justify-content:space-between;gap:8px}.board h3 small{font:400 13px 'Instrument Sans',sans-serif;color:#c9cffb}
+.r{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;background:#0a1045;border-radius:10px;padding:11px 12px;margin-top:6px}
+.r b{font-size:21px;color:var(--sun)}.r div{line-height:1.35}.r span{display:block;font-size:13px;color:#aab2ee}.tag{font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;background:#24307d}
+.r.chg .tag{background:var(--sun);color:#0a1045}.r.bad .tag{background:#e5484d;color:#fff}.flip{animation:flip .7s}@keyframes flip{from{transform:rotateX(90deg)}}
+.steps{margin:44px 0 0;padding:0;list-style:none;border-top:2px solid var(--ink)}.steps li{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}.steps h3{margin:0;font-size:21px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+#log{height:52vh;min-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.m{max-width:90%;padding:11px 14px;border-radius:14px 14px 14px 3px;background:var(--bg);border:1px solid var(--line);font-size:15px}.m.me{align-self:flex-end;background:#1b2cc1;color:#fff;border:0;border-radius:14px 14px 3px 14px}
+.fix{border-left:4px solid var(--green);padding-left:10px;margin:10px 0}.fix.no{border-color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{font-size:13px;font-weight:400;border-radius:99px;padding:6px 12px}
+input{flex:1;min-width:0;font:inherit;padding:11px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0}.edit strong{flex:1 1 180px}
+pre{white-space:pre-wrap;font:inherit;margin:0 0 12px}.err{color:var(--red)}.ok{color:var(--green)}
+@media(prefers-reduced-motion:reduce){.flip{animation:none}}
+</style></head>
+<body>
+<style>textarea,td input,td select{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}table{border-collapse:collapse;width:100%;min-width:720px}td,th{padding:3px;text-align:left;font-size:14px}.scroll{overflow-x:auto}.panel{margin-bottom:16px}table.ex{min-width:0;margin-top:8px}.ex td,.ex th{padding:6px 8px;border-bottom:1px solid var(--line)}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.tabs button{background:transparent;color:#fff;border-color:#8c9bff;border-radius:99px;padding:8px 16px}.tabs button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#0a1045}</style>
+<nav><div class="brand">ClassRescue</div><div><a href="#home">Home</a><a href="#setup">Upload</a><a href="#assistant">Assistant</a><a href="#edit">Edit by hand</a><a href="#notices">Notices</a></div></nav>
+<main>
+<div class="view" id="home"><div class="two">
+ <div><h1>Your timetable. Fixed before the bell.</h1><p class="mut">Upload today’s timetable once. When a teacher or room is unavailable, tell the assistant. It suggests a clash-free fix and writes the student notice.</p>
+ <div class="row"><button class="big" data-go="setup">Upload my timetable</button><button data-sample>Use the example from the problem statement</button></div></div>
+ <div class="board"></div></div>
+ <h2 style="margin-top:44px">How to use it</h2><ul class="steps"><li><h3>1. Upload</h3><div>Press “Upload my timetable”. Add a clear photo that shows the time column, or paste cells from Excel. Press “Read my timetable”.</div></li><li><h3>2. Check</h3><div>Compare each row with your paper copy and correct mistakes. Add who is free, for example: teacher, Deshmukh, 11-1. Press “Looks right. Start”.</div></li><li><h3>3. Report a problem</h3><div>Open Assistant and type what happened, for example “(teacher’s name) is on leave after 11”. Read the suggestion, then press “Apply changes” or “Reject”.</div></li><li><h3>4. Tell students</h3><div>Open Notices, press “Copy notice” and paste it into the class group.</div></li><li><h3>Change it yourself</h3><div>Open “Edit by hand”, choose a new time, teacher or room, and press “Save”.</div></li><li><h3>Next day</h3><div>Upload that day’s timetable. To begin the same day again, press “Undo all of today’s changes” in Notices.</div></li></ul></div>
+<div class="view" id="setup">
+ <h2>Upload your timetable</h2><p class="mut">Add the timetable, and the free periods of teachers and rooms if you have them.</p>
+ <div class="panel"><h3>Upload your data in this format</h3><p class="mut">This is the example from the AIgnite 2026 problem statement. Your file needs the same two tables.</p><div class="scroll"><table class="ex"><tr><th>Time</th><th>Class</th><th>Subject</th><th>Faculty</th><th>Room</th></tr><tr><td>10–11</td><td>SY-A</td><td>DSA</td><td>Patil</td><td>301</td></tr><tr><td>11–12</td><td>SY-A</td><td>DBMS Lab</td><td>Kulkarni</td><td>Lab 2</td></tr><tr><td>11–12</td><td>SY-B</td><td>DSA</td><td>Patil</td><td>302</td></tr><tr><td>12–1</td><td>SY-B</td><td>Maths</td><td>Joshi</td><td>302</td></tr></table></div><br><div class="scroll"><table class="ex"><tr><th>Resource</th><th>Free period</th></tr><tr><td>Joshi</td><td>10–12</td></tr><tr><td>Deshmukh</td><td>11–1</td></tr><tr><td>Kulkarni</td><td>12–1</td></tr><tr><td>Room 303</td><td>10–1</td></tr><tr><td>Lab 1</td><td>12–1</td></tr></table></div></div>
+ <div class="panel"><p><input type="file" id="files" accept="image/*,.csv,.txt" multiple aria-label="Timetable files"></p>
+ <textarea id="paste" rows="4" placeholder="Or paste text, or cells copied from Excel"></textarea>
+ <p style="margin-top:10px">Which day is it? <input id="day" style="max-width:180px"></p>
+ <div class="row"><button class="big" id="read">Read my timetable</button><button id="blank">Type it myself</button><button data-sample>Use the example from the problem statement</button></div><p id="status" role="status"></p></div>
+ <div id="review"></div></div>
+<div class="view" id="assistant"><div class="two"><div class="panel"><h2>Assistant</h2><p class="mut">Report a problem or ask about today.</p><div id="log" aria-live="polite"></div><div class="row" id="chips"></div><div class="row" style="flex-wrap:nowrap"><input id="msg" placeholder="Type what went wrong" aria-label="Message"><button class="big" id="send">Send</button></div></div><div class="board"></div></div></div>
+<div class="view" id="edit"><div class="two"><div class="panel"><h2>Edit by hand</h2><p class="mut">A change that causes a clash is refused.</p><div id="forms"></div></div><div class="board"></div></div></div>
+<div class="view" id="notices"><h2>Student notices</h2><div id="list"></div><button id="newday">Undo all of today’s changes</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function period(s){const m=String(s).match(/(\d{1,2})(?:[:.](\d\d))?\s*(?:[ap]\.?m\.?)?\s*(?:-|–|—|to)\s*(\d{1,2})(?:[:.](\d\d))?/i);if(!m)return null;const f=(h,n)=>((+h<8?+h+12:+h)*60)+(+n||0),a=f(m[1],m[2]),b=f(m[3],m[4]);return b>a?[a,b]:null}
+const clock=m=>{const h=Math.floor(m/60);return(h>12?h-12:h)+(m%60?':'+String(m%60).padStart(2,'0'):'')};
+const slot=p=>`${clock(p[0])}–${clock(p[1])}`;
+const SAMPLE={auto:false,rows:[['10-11','SY-A','','DSA','Patil','301',0],['11-12','SY-A','','DBMS Lab','Kulkarni','Lab 2',1],['11-12','SY-B','','DSA','Patil','302',0],['12-1','SY-B','','Maths','Joshi','302',0]],free:[['teacher','Joshi','10-12'],['teacher','Deshmukh','11-1'],['teacher','Kulkarni','12-1'],['room','303','10-1'],['room','Lab 1','12-1']]};
+let tab='All';
+let D=null,draft=null,plan=null,pending='',busy=false,ai=null,flip=[];
+try{const x=JSON.parse(localStorage.getItem('cr_v6'));if(x&&x.tt&&!x.demo)D=x}catch(e){}
+const save=()=>{try{localStorage.setItem('cr_v6',JSON.stringify(D))}catch(e){}};
+const aiReady=window.claude&&window.claude.use?window.claude.use('sample').then(x=>ai=x).catch(()=>null):Promise.resolve();
+
+// ---------- data ----------
+function build(src){
+ const tt=src.rows.map((r,i)=>({id:i,p:period(r[0]),cls:r[1].trim(),batch:r[2].trim(),sub:r[3].trim(),fac:r[4].trim(),room:r[5].trim(),lab:!!r[6]}));
+ const free=src.free.filter(f=>f[1].trim()&&period(f[2])).map(f=>({type:f[0],name:f[1].trim(),p:period(f[2])}));
+ return{tt,base:tt.map(e=>({...e})),free,auto:src.auto,demo:!!src.demo,away:[],bad:[],notices:[]};
+}
+const uniq=a=>[...new Set(a)];
+const teachers=()=>uniq([...D.base.map(e=>e.fac),...D.free.filter(f=>f.type==='teacher').map(f=>f.name)]);
+const rooms=()=>uniq([...D.base.map(e=>e.room),...D.free.filter(f=>f.type==='room').map(f=>f.name)]);
+const isLab=r=>/lab/i.test(r)||D.base.some(e=>e.lab&&e.room===r);
+const periods=()=>[...new Map(D.base.map(e=>[e.p.join(),e.p])).values()].sort((a,b)=>a[0]-b[0]);
+const hits=(a,b)=>a[0]<b[1]&&b[0]<a[1];
+const who=e=>e.cls+(e.batch?' '+e.batch:'');
+const orig=e=>D.base[e.id];
+const changed=e=>{const o=orig(e);return e.p.join()!==o.p.join()||e.fac!==o.fac||e.room!==o.room};
+const isAway=(n,p,a)=>a.some(x=>x.name===n&&hits(p,[x.from,x.to]));
+const uses=(e,a)=>isAway(e.fac,e.p,a)||isAway(e.room,e.p,a);
+const sameClass=(a,b)=>a.cls===b.cls&&(!a.batch||!b.batch||a.batch===b.batch);
+// Free: kept in its own booked period, listed as free, or (only if the user chose it) not teaching then
+const usable=(n,p,o,own,key)=>(p.join()===o.p.join()&&n===own)||D.free.some(f=>f.name===n&&f.p[0]<=p[0]&&f.p[1]>=p[1])||(D.auto&&!D.base.some(e=>e[key]===n&&hits(e.p,p)));
+function clashes(e,tt){const out=[];tt.forEach(x=>{if(x.id===e.id||!hits(x.p,e.p))return;
+ if(x.fac===e.fac)out.push(`${e.fac} would have two classes at ${slot(e.p)}.`);if(x.room===e.room)out.push(`${e.room} would hold two classes at ${slot(e.p)}.`);if(sameClass(x,e))out.push(`${who(e)} would have two lectures at ${slot(e.p)}.`)});return out}
+function check(e,tt,away){const o=orig(e),out=clashes(e,tt);
+ if(e.lab&&!isLab(e.room))out.push(`${e.sub} needs a lab.`);
+ if(uses(e,away))out.push(`${e.fac} or ${e.room} is unavailable then.`);
+ else if(!usable(e.fac,e.p,o,o.fac,'fac')||!usable(e.room,e.p,o,o.room,'room'))out.push(`${e.fac} or ${e.room} is not free at ${slot(e.p)}.`);
+ return out}
+function options(e,tt,away){const out=[];
+ for(const p of periods())for(const fac of teachers())for(const room of rooms()){
+  if(e.lab?!isLab(room):(isLab(room)&&room!==e.room))continue;
+  const n={...e,p,fac,room};if(check(n,tt,away).length)continue;
+  out.push({n,cost:(p.join()!==e.p.join()?100:0)+(fac!==e.fac?20:0)+(room!==e.room?10:0)+tt.filter(x=>x.fac===fac&&x.id!==e.id).length})}
+ return out.sort((a,b)=>a.cost-b.cost).slice(0,6)}
+function solve(list,tt,away){
+ let best={n:-1},steps=0;
+ (function go(i,t,n,cost,bad){
+  if(++steps>60000)return;
+  if(n+list.length-i<best.n)return;
+  if(i===list.length){if(n>best.n||(n===best.n&&cost<best.cost))best={tt:t,n,cost,bad};return}
+  const e=list[i];
+  for(const o of options(e,t,away))go(i+1,t.map(x=>x.id===e.id?o.n:x),n+1,cost+o.cost,bad);
+  go(i+1,t,n,cost,[...bad,e.id]);
+ })(0,tt,0,0,[]);
+ return best}
+
+// ---------- upload and review ----------
+async function shrink(file){try{const im=await createImageBitmap(file),k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(b=>ok(b||file),'image/jpeg',.9))}catch(e){return file}}
+async function read(){
+ const files=[...$('files').files],imgs=files.filter(f=>f.type.startsWith('image/'));
+ let text=$('paste').value;for(const f of files)if(!imgs.includes(f))text+='\n'+await f.text();
+ if(!imgs.length&&!text.trim())return $('status').textContent='Choose a file or paste your timetable first.';
+ $('read').disabled=true;$('status').textContent='Reading your timetable. This can take a minute.';
+ try{
+  await aiReady;if(!ai)throw 0;
+  if(imgs.length&&!(await ai.limits()).images){$('status').textContent='Photos can’t be read here. Paste the text instead.';return}
+  const r=await ai.json(`Extract a college timetable for ${$('day').value} only, from the attached images and/or text below. Also extract any list of free periods of teachers and rooms. Copy names exactly. Never invent anything: use "" for whatever is missing or unreadable and add a short question about it in "questions". Parallel batch labs are separate rows with the same time and a batch name.
+Return only JSON {"classes":[{"time":"10:00-11:00","cls":"","batch":"","sub":"","fac":"","room":"","lab":false}],"free":[{"type":"teacher or room","name":"","time":"10:00-12:00"}],"questions":[""]}
+Text: ${JSON.stringify(text)}`,imgs.length?{images:await Promise.all(imgs.map(shrink))}:{});
+  draft={rows:(r.classes||[]).map(c=>[c.time||'',c.cls||'',c.batch||'',c.sub||'',c.fac||'',c.room||'',c.lab?1:0]),free:(r.free||[]).map(f=>[f.type==='room'?'room':'teacher',f.name||'',f.time||'']),questions:r.questions||[]};
+  draft.auto=!draft.free.length;$('status').textContent=draft.rows.length?'Check what was read, below.':'No classes were found. Try a clearer photo or paste the text.';review();
+ }catch(e){$('status').textContent='The AI could not read it'+(e&&e.code?' (reason: '+e.code+')':'')+'. Try a clearer photo, paste the text, or press “Type it myself”.'}
+ finally{$('read').disabled=false}
+}
+function review(){
+ const inp=(v,i,j,k)=>`<td><input data-${k}="${i},${j}" value="${esc(v)}"></td>`;
+ $('review').innerHTML=`${draft.questions.length?`<div class="panel"><h3>Please clarify</h3>${draft.questions.map(q=>`<p>${esc(q)}</p>`).join('')}<p class="mut">Fill the answers into the table below.</p></div>`:''}
+ <div class="panel"><h3>Classes</h3><div class="scroll"><table><tr><th>Time</th><th>Class</th><th>Batch</th><th>Subject</th><th>Teacher</th><th>Room</th><th>Lab?</th><th></th></tr>${draft.rows.map((r,i)=>`<tr>${r.slice(0,6).map((v,j)=>inp(v,i,j,'r')).join('')}<td><input type="checkbox" style="width:auto" data-r="${i},6" ${r[6]?'checked':''} aria-label="lab"></td><td><button data-del="rows,${i}">Remove</button></td></tr>`).join('')}</table></div><button data-add="rows">Add class</button></div>
+ <div class="panel"><h3>Who is free, and when</h3><div class="scroll"><table><tr><th>Type</th><th>Name</th><th>Free time</th><th></th></tr>${draft.free.map((f,i)=>`<tr><td><select data-f="${i},0"><option>teacher</option><option ${f[0]==='room'?'selected':''}>room</option></select></td>${inp(f[1],i,1,'f')}${inp(f[2],i,2,'f')}<td><button data-del="free,${i}">Remove</button></td></tr>`).join('')}</table></div><button data-add="free">Add free period</button>
+ <p><label><input type="checkbox" id="auto" ${draft.auto?'checked':''}> Also treat a teacher or room with no class in a period as free</label></p></div>
+ <button class="big" id="start">Looks right. Start</button><p class="err" id="problem" role="alert"></p>`;
+}
+function start(){
+ const bad=draft.rows.findIndex(r=>!period(r[0])||[1,3,4,5].some(j=>!r[j].trim()));
+ if(!draft.rows.length||bad>=0)return $('problem').textContent=draft.rows.length?`Row ${bad+1} needs a time (like 10-11), class, subject, teacher and room.`:'Add at least one class.';
+ D=build(draft);save();begin();
+}
+function begin(){plan=null;pending='';$('log').innerHTML='';const n=D.base.length;
+ say(`Your timetable is ready with ${n} classes. What has gone wrong today?`);
+ const dup=uniq(D.tt.flatMap(e=>clashes(e,D.tt)));if(dup.length)say(`Your timetable already has clashes, please check them:<br>${dup.map(esc).join('<br>')}`);
+ const t=D.base[D.base.length>1?1:0];
+ $('chips').innerHTML=[`${t.fac} is on leave today`,`${t.room} is not available today`].map(x=>`<button class="chip" data-try="${esc(x)}">${esc(x)}</button>`).join('');
+ location.hash='assistant';route()}
+
+// ---------- assistant ----------
+function say(html,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.innerHTML=html;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+async function understand(text){
+ if(ai){try{const r=await ai.json(`Timetable assistant. Teachers: ${JSON.stringify(teachers())}. Rooms: ${JSON.stringify(rooms())}. Today's classes: ${JSON.stringify(D.tt.map(e=>({time:slot(e.p),class:who(e),sub:e.sub,fac:e.fac,room:e.room})))}. Free: ${JSON.stringify(D.free.map(f=>[f.name,slot(f.p)]))}.
+Return only JSON {"items":[{"name":"","from":"HH:MM","to":"HH:MM"}],"question":"","answer":""} (24-hour). If something is reported unavailable, fill items with exact names; "after 11" means 11:00 to 23:59, no time means 00:00 to 23:59. If who or when is unclear or unknown, ask in "question"; never guess. For a greeting or question, reply briefly in "answer" and claim no changes.
+Message: ${JSON.stringify(text)}`);
+  const min=s=>{const[h,m]=String(s).split(':');return h*60+(+m||0)},all=[...teachers(),...rooms()];
+  const items=(r.items||[]).map(i=>({name:i.name,from:min(i.from),to:min(i.to)})).filter(i=>all.includes(i.name)&&i.to>i.from);
+  return items.length?{items}:r.answer?{answer:r.answer}:{question:r.question||'Who or what is unavailable, and from when?'}}catch(e){}}
+ const s=text.toLowerCase(),names=[...teachers(),...rooms()].filter(n=>new RegExp('(^|\\W)'+n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|\\W)').test(s));
+ if(!names.length||!/leave|absent|away|unavailable|not available|won.?t|down|not working|broken|needed|sick/.test(s))return{question:'Which teacher or room is unavailable? Please give the name, and from what time.'};
+ const m=s.match(/(?:after|post|from)\s+(\d{1,2})/),from=m?(+m[1]<8?+m[1]+12:+m[1])*60:0;
+ return{items:names.map(name=>({name,from,to:1440}))}}
+const freeAt=(name,p)=>{const f=D.free.find(f=>f.name===name&&f.p[0]<=p[0]&&f.p[1]>=p[1]);return f?' '+slot(f.p):' in that period'};
+const noButtons=()=>document.querySelectorAll('.act').forEach(x=>x.remove());
+async function send(text){
+ text=text.trim();if(!text||busy||!D)return;say(esc(text),true);$('msg').value='';
+ if(plan&&/^(yes|apply|ok)\b/i.test(text))return apply();
+ busy=true;const wait=say('Checking the timetable…'),data=D,full=pending?`${pending}. ${text}`:text,u=await understand(full);
+ wait.remove();busy=false;if(data!==D)return;plan=null;noButtons();
+ if(u.question){pending=full;return say(esc(u.question))}pending='';
+ if(u.answer)return say(esc(u.answer));
+ const away=[...D.away,...u.items],hit=D.tt.filter(e=>uses(e,away)),names=esc(u.items.map(i=>i.name).join(', '));
+ if(!hit.length){D.away=away;save();return say(`Noted: ${names} unavailable. No class is affected.`)}
+ const r=solve(hit,D.tt,away);plan={...r,away,hit,msg:full,was:JSON.stringify(D.tt)};
+ say(`${names} unavailable.`+hit.map(e=>{const n=r.tt[e.id],head=`<b>${esc(who(e))} ${esc(e.sub)}</b> (${slot(e.p)}, ${esc(e.fac)}, ${esc(e.room)}) is affected.${changed(e)?' This breaks an earlier fix.':''}<br>`;
+  if(r.bad.includes(e.id))return`<div class="fix no">${head}<b class="err">No solution:</b> no free teacher and suitable room fit this class.</div>`;
+  return`<div class="fix">${head}Change to <b>${esc(n.fac)}, ${esc(n.room)}, ${slot(n.p)}</b><br><span class="mut">Why: ${n.fac===e.fac&&n.p.join()===e.p.join()?'same teacher':esc(n.fac)+' is free'+freeAt(n.fac,n.p)}, ${n.room===e.room&&n.p.join()===e.p.join()?'same room':esc(n.room)+' is free'+freeAt(n.room,n.p)}${n.p.join()!==e.p.join()?`, and nothing worked at ${slot(e.p)}`:''}.</span></div>`}).join('')+
+  `<div class="ok">✓ Checked: no new teacher, class or room clash.</div><div class="row act"><button class="big" id="apply">${r.n?'Apply changes':'Record as not fixed'}</button><button id="reject">Reject</button></div>`)}
+const line=(o,n,bad)=>bad?`${who(o)}: ${o.sub} (${slot(o.p)}) cannot be held as planned. Please wait for an update.`:`${who(n)}: ${n.sub} ${n.p.join()!==o.p.join()?`moved from ${slot(o.p)} to ${slot(n.p)}`:`at ${slot(n.p)}`}, with ${n.fac} in ${n.room}.`;
+const commit=(msg,lines)=>{D.notices.unshift({msg,text:'📢 Timetable update for today\n'+lines.join('\n')});save()};
+function apply(){if(!plan)return;noButtons();
+ if(plan.was!==JSON.stringify(D.tt)){plan=null;return say('The timetable changed. Please send the problem again.')}
+ const lines=plan.hit.map(e=>line(e,plan.tt[e.id],plan.bad.includes(e.id)));flip=plan.hit.map(e=>e.id);
+ D.tt=plan.tt;D.away=plan.away;D.bad=plan.bad;commit(plan.msg,lines);plan=null;boards();say('Done. The board is updated and the notice is ready.<div class="row"><button data-go="notices">See the notice</button></div>')}
+
+// ---------- screens ----------
+function boards(){
+ if(!D)return document.querySelectorAll('.board').forEach(b=>b.innerHTML='<h3>Your timetable</h3><p>Nothing here yet. After you upload, each class appears like this:</p>'+['Subject and class','Teacher and room','Changes turn yellow'].map((x,i)=>`<div class="r ${i>1?'chg':''}"><b>--</b><div>${x}<span>Waiting for your upload</span></div><i class="tag">${i>1?'Changed':'On time'}</i></div>`).join(''));
+ const data=D;
+ const classes=uniq(data.tt.map(e=>e.cls));if(!classes.includes(tab))tab='All';
+ const rows=data.tt.filter(e=>tab==='All'||e.cls===tab).sort((a,b)=>a.p[0]-b.p[0]).map(e=>{const o=data.base[e.id],bad=data.bad.includes(e.id),c=e.p.join()!==o.p.join()||e.fac!==o.fac||e.room!==o.room;
+  return`<div class="r ${bad?'bad':c?'chg':''} ${flip.includes(e.id)?'flip':''}"><b>${slot(e.p)}</b><div>${esc(who(e))} ${esc(e.sub)}<span>${esc(e.fac)}, ${esc(e.room)}${c?`. Was ${slot(o.p)}, ${esc(o.fac)}, ${esc(o.room)}`:''}</span></div><i class="tag">${bad?'Not fixed':c?'Changed':'On time'}</i></div>`}).join('');
+ document.querySelectorAll('.board').forEach(b=>b.innerHTML=`<h3>Your timetable</h3><div class="tabs">${['All',...classes].map(c=>`<button data-tab="${esc(c)}" aria-pressed="${c===tab}">${esc(c==='All'?'All classes':c)}</button>`).join('')}</div>${rows}`)}
+function forms(){
+ const sel=(k,list,v,label=x=>x)=>`<select style="width:auto" data-k="${k}" aria-label="${k}">${list.map((x,i)=>`<option value="${k==='p'?i:esc(x)}" ${String(x)===String(v)?'selected':''}>${esc(label(x))}</option>`).join('')}</select>`;
+ $('forms').innerHTML=D.tt.map(e=>`<div class="edit" data-id="${e.id}"><strong>${esc(who(e))} ${esc(e.sub)}</strong>${sel('p',periods(),e.p,slot)}${sel('fac',teachers(),e.fac)}${sel('room',rooms(),e.room)}<button data-save>Save</button><div class="err" style="width:100%"></div></div>`).join('')}
+function manual(btn){
+ const row=btn.closest('.edit'),id=+row.dataset.id,old=D.tt[id],n={...old},out=row.querySelector('.err');
+ row.querySelectorAll('select').forEach(s=>n[s.dataset.k]=s.dataset.k==='p'?periods()[s.value]:s.value);
+ if(n.p.join()===old.p.join()&&n.fac===old.fac&&n.room===old.room)return out.textContent='Change something first.';
+ const errors=check(n,D.tt,D.away);if(errors.length)return out.textContent='Not saved. '+errors.join(' ');
+ D.tt=D.tt.map(e=>e.id===id?n:e);D.bad=D.bad.filter(x=>x!==id);commit(`Manual change to ${who(n)} ${n.sub}`,[line(old,n)]);flip=[id];boards();forms();
+ $('forms').querySelector(`[data-id="${id}"] .err`).innerHTML='<span class="ok">Saved. Notice created.</span>'}
+function route(){
+ let v=location.hash.slice(1);if(!['home','setup','assistant','edit','notices'].includes(v))v='home';
+ if(!D&&!['home','setup'].includes(v))v='setup';
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
+ flip=[];boards();if(v==='edit')forms();
+ if(v==='notices')$('list').innerHTML=D.notices.length?D.notices.map((n,i)=>`<div class="panel"><p class="mut">${esc(n.msg)}</p><pre>${esc(n.text)}</pre><button data-copy="${i}">Copy notice</button></div>`).join(''):'<p>No changes yet.</p>'}
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(t.id==='auto')draft.auto=t.checked;const k=d.r?'rows':d.f?'free':null;if(k){const[i,j]=(d.r||d.f).split(',');draft[k][i][j]=t.type==='checkbox'?(t.checked?1:0):t.value}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go)location.hash=d.go;
+ else if(b.id==='newday'&&D){D={...D,tt:D.base.map(e=>({...e})),away:[],bad:[],notices:[]};save();begin()}
+ else if('sample'in d){D=build(SAMPLE);save();begin()}
+ else if(d.tab){tab=d.tab;boards()}
+ else if(b.id==='read')read();
+ else if(b.id==='blank'){draft={rows:[['','','','','','',0]],free:[],questions:[],auto:true};review()}
+ else if(d.add){draft[d.add].push(d.add==='rows'?['','','','','','',0]:['teacher','','']);review()}
+ else if(d.del){const[k,i]=d.del.split(',');draft[k].splice(i,1);review()}
+ else if(b.id==='start')start();
+ else if(d.try)send(d.try);
+ else if(b.id==='send')send($('msg').value);
+ else if(b.id==='apply')apply();
+ else if(b.id==='reject'){plan=null;noButtons();say('Rejected. Nothing was changed.')}
+ else if('save'in d)manual(b);
+ else if(d.copy)navigator.clipboard.writeText(D.notices[d.copy].text).then(()=>b.textContent='Copied').catch(()=>b.textContent='Select the text to copy')});
+$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')send(e.target.value)});
+$('day').value=new Date().toLocaleDateString('en-US',{weekday:'long'});
+addEventListener('hashchange',route);
+if(D){const h=location.hash;begin();location.hash=h||'home'}else route();
+</script>
+</body></html>
